@@ -43,7 +43,22 @@ keyboard_config="$ROOT/system_files/etc/xdg/kwinrc"
 [[ "$ROOT/system_files/usr/share/armada/plasma/keyboard/kwinrc" -ef "$keyboard_config" ]]
 [[ "$(<"$keyboard_config")" == $'[Wayland]\nInputMethod=/usr/share/applications/org.kde.plasma.keyboard.desktop\nVirtualKeyboardEnabled=true\n\n[Xwayland]\nXwaylandEisNoPromptApps=steam\n\n[Plugins]\ngamecontrollerEnabled=true' ]]
 
-[[ "$(<"$ROOT/system_files/etc/xdg/plasmamobilerc")" == $'[InitialStart]\nwizardRun=true' ]]
+[[ "$(<"$ROOT/system_files/etc/xdg/plasmamobilerc")" == $'[General]\nalwaysShowKeyboardToggleOnNavigationPanel=true\n\n[InitialStart]\nwizardRun=true' ]]
+grep -Fq /packages/plasma-mobile/ "$ROOT/build_files/12-armada-packages.sh"
+for patch in "$ROOT"/packages/plasma-mobile/patches/*.patch; do
+    grep -Fq ": ${patch##*/}\"" "$ROOT/packages/plasma-mobile/build.sh"
+    grep -Fq "\`patches/${patch##*/}\`" "$ROOT/packages/plasma-mobile/PATCHES.md"
+done
+[[ -f "$ROOT/system_files/usr/share/wallpapers/Armada/metadata.json" ]]
+compgen -G "$ROOT/system_files/usr/share/wallpapers/Armada/contents/images/*x*.png" >/dev/null
+grep -Fxq 'ln -sfn Armada /usr/share/wallpapers/Default' "$ROOT/build_files/40-vendor-system-files.sh"
+new_dock="$ROOT/system_files/usr/share/plasma/look-and-feel/org.fedoraproject.fedora.mobile/contents/plasmoidsetupscripts/org.kde.plasma.mobile.homescreen.folio.js"
+old_dock="$ROOT/system_files/usr/share/plasma/shells/org.kde.plasma.mobileshell/contents/updates/armada-dock.js"
+grep -Fq 'applet.writeConfig("showFavoritesBarBackground", false);' "$new_dock"
+grep -Fq 'homeScreen.writeConfig("showFavoritesBarBackground", false);' "$old_dock"
+dock_apps() { sed -n "/$2/,/^\]/p" "$1" | grep -o '[A-Za-z0-9.]*\.desktop'; }
+[[ -n "$(dock_apps "$new_dock" '"Favourites"')" ]]
+[[ "$(dock_apps "$new_dock" '"Favourites"')" == "$(dock_apps "$old_dock" 'newDefault = ')" ]]
 
 mkdir -p "$tmp/bin" "$tmp/run" "$tmp/drm"/card1-DSI-{1,2}
 echo 1080x1920 >"$tmp/drm/card1-DSI-1/modes"
@@ -285,6 +300,34 @@ session "$home" bottom desktop
 [[ "$(envval LANG) $(envval LC_TIME) $(envval LANGUAGE)" == 'POSIX POSIX pt:en' && "$(envval PATH)" != /bad ]]
 [[ ! -e "$home/armada/plasma/bottom/theme/kcminputrc" ]] || fail 'an old theme file was kept'
 ! grep -q '^LC_NUMERIC=' "$tmp/env" || fail 'an empty locale setting was exported'
+
+home="$tmp/light-default"
+mkdir -p "$home/kdedefaults"
+light=org.fedoraproject.fedora
+light_colors=$'[Colors:Window]\nBackgroundNormal=7,7,7\n\n[Colors:Header][Inactive]\nBackgroundNormal=8,8,8\n\n[General]\nColorSchemeHash=abc\nfont=Mine\n\n[WM]\nactiveBackground=9,9,9\nactiveFont=Mine\ninactiveBlend=9,9,9\n\n[KDE]\ncontrast=4'
+start_with() {
+    printf '%s' "$1" >"$home/kdedefaults/package"
+    printf '[General]\nColorScheme=%s\n' "$2" >"$home/kdedefaults/kdeglobals"
+    printf '%s\n' "$3" >"$home/kdeglobals"
+    session "$home" bottom
+}
+for package in "$light.desktop" "$light.mobile"; do
+    start_with "$package" BreezeLight "$light_colors"
+    [[ "$(<"$home/kdeglobals")" == $'[General]\nColorSchemeHash=abc\nfont=Mine\n\n[WM]\nactiveFont=Mine\n\n[KDE]\ncontrast=4' ]] || fail 'the old light colors were kept'
+    [[ ! -e "$home/kdedefaults/package" ]] || fail 'startplasma would not set the default theme again'
+done
+expect_kept() {
+    start_with "$@"
+    [[ "$(<"$home/kdeglobals")" == "$3" && "$(<"$home/kdedefaults/package")" == "$1" ]] || fail "colors were removed: $1 $2"
+}
+for choice in ColorScheme=BreezeLight AccentColor=1,2,3 "LookAndFeelPackage=$light.desktop"; do
+    expect_kept "$light.desktop" BreezeLight "$light_colors"$'\n\n[General]\n'"$choice"
+done
+expect_kept "$light.desktop" EmeraldDark "$light_colors"
+expect_kept "${light}dark.desktop" BreezeLight "$light_colors"
+expect_kept "$light.mobile" BreezeDark "$light_colors"
+
+home="$tmp/locale"
 rm "$tmp/data/color-schemes/TestLight.colors"
 session "$home" bottom desktop || fail 'a missing color scheme kept the session from starting'
 extra=(ARMADA_KREADCONFIG=/usr/bin/false)
