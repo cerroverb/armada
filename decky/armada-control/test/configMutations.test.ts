@@ -97,15 +97,24 @@ test("targeted patches retain inheritance masks and safely delete custom environ
   assert.deepEqual(configChanges(after, { global: {}, games: {} }), [{ path: ["games", "7"], remove: true }]);
 });
 
-test("loaded Controller state distinguishes calibration dates and gates gyro and paddle controls", async () => {
+test("loaded Controller state distinguishes calibration dates, gates gyro and paddle controls and saves the mouse switch", async () => {
   const orientations: string[] = [];
   const paddles: any[] = [];
+  const desktopMouse: boolean[] = [];
+  const toasts: any[] = [];
+  let saveFails = false;
   const { Controller } = loadModule("tabs/Controller.tsx", {
-    "@decky/api": {}, "@decky/ui": { PanelSection: "Section" },
+    "@decky/api": { toaster: { toast: (toast: any) => toasts.push(toast) } }, "@decky/ui": { PanelSection: "Section" },
     react: { useState: () => [0, () => {}] },
     "../backend": {
+      getControllerConfig: async () => ({ desktopMouseEnabled: null }),
       setGyroOrientation: async (value: string) => { orientations.push(value); return value; },
       setPaddles: async (value: any) => { paddles.push(value); return value; },
+      setDesktopMouseEnabled: async (enabled: boolean) => {
+        if (saveFails) throw new Error("daemon is down");
+        desktopMouse.push(enabled);
+        return enabled;
+      },
     }, "../components/Calibration": {},
     "../components/widgets": { ButtonRow: "Button", ReadOnlyRow: "ReadOnly", SelectEdit: "Select", ToggleRow: "Toggle", SectionDescription: "Description" },
     "../i18n": { t: (key: string) => key, translateLabel: (text: string) => text, getCurrentLocale: () => "en" },
@@ -120,7 +129,7 @@ test("loaded Controller state distinguishes calibration dates and gates gyro and
     assert.equal(rows.some(row => row.props?.label === "settings.gyroOrientation"), false);
     assert.equal(rows.some(row => row.props?.label === "controller.paddleLeft"), false);
   }
-  const rows = elements(Controller({ config: { gyro: { supported: true, enabled: true, orientation: "custom" }, paddles: { supported: false } }, setConfig: () => {} }));
+  const rows = elements(Controller({ config: { gyro: { supported: true, enabled: true, orientation: "custom" }, paddles: { supported: false }, desktopMouseEnabled: true }, setConfig: () => {} }));
   const orientation = rows.find(row => row.props?.label === "settings.gyroOrientation");
   assert.deepEqual(Array.from(orientation.props.options, (option: any) => option.data), ["default", "pitch-roll", "pitch-yaw", "roll-yaw", "custom"]);
   await orientation.props.onChange("pitch-roll");
@@ -150,4 +159,21 @@ test("loaded Controller state distinguishes calibration dates and gates gyro and
   await saving;
   assert.deepEqual(paddles.slice(2).map((value) => ({ ...value })), [{ supported: true, left: "a", right: "b" }]);
   assert.equal(paddleRow("Right").props.disabled, false);
+
+  const mouse = rows.find(row => row.props?.label === "controller.desktopMouse");
+  assert.equal(mouse.props.value, true);
+  await mouse.props.onChange(false);
+  assert.deepEqual(desktopMouse, [false]);
+
+  let config: any = { gyro: { supported: false }, paddles: { supported: false }, desktopMouseEnabled: false };
+  const setConfig = (next: any) => { config = typeof next === "function" ? next(config) : next; };
+  const mouseRow = () => elements(Controller({ config, setConfig })).find(row => row.props?.label === "controller.desktopMouse");
+  saveFails = true;
+  await mouseRow().props.onChange(true);
+  assert.equal(config.desktopMouseEnabled, false);
+  assert.equal(toasts.length, 1);
+  assert.equal(toasts[0].title, "controller.desktopMouseError");
+  assert.equal(mouseRow().props.disabled, false);
+  config.desktopMouseEnabled = null;
+  assert.equal(mouseRow().props.disabled, true);
 });

@@ -2,7 +2,7 @@ import { toaster } from "@decky/api";
 import { useState } from "react";
 import { PanelSection } from "@decky/ui";
 import type { Dispatch, SetStateAction } from "react";
-import { getControllerConfig, setGyroEnabled as applyGyroEnabled, setGyroOrientation as applyGyroOrientation, setControllerType as applyControllerType, setPaddles as applyPaddles } from "../backend";
+import { getControllerConfig, setDesktopMouseEnabled as applyDesktopMouseEnabled, setGyroEnabled as applyGyroEnabled, setGyroOrientation as applyGyroOrientation, setControllerType as applyControllerType, setPaddles as applyPaddles } from "../backend";
 import { openCalibration } from "../components/Calibration";
 import { ButtonRow, ReadOnlyRow, SectionDescription, SelectEdit, ToggleRow } from "../components/widgets";
 import { getCurrentLocale, t, translateLabel } from "../i18n";
@@ -13,6 +13,7 @@ const saveGyro = createConfigMutation("gyro", async (gyro) => ({ ...gyro, enable
 const saveGyroOrientation = createConfigMutation("gyro", async (gyro) => ({ ...gyro, orientation: await applyGyroOrientation(gyro.orientation) }), { optimistic: false, read: getControllerConfig });
 const saveControllerType = createConfigMutation("controllerType", applyControllerType, { read: getControllerConfig });
 const savePaddles = createConfigMutation("paddles", applyPaddles, { optimistic: false, read: getControllerConfig });
+const saveDesktopMouse = createConfigMutation("desktopMouseEnabled", applyDesktopMouseEnabled, { read: getControllerConfig });
 const paddleButtons = () => [
   ...["A", "B", "X", "Y", "LB", "RB", "Select", "Start", "Guide", "L3", "R3"].map((label) => ({ data: label.toLowerCase(), label })),
   { data: "up", label: t("controller.dpadUp") },
@@ -52,6 +53,9 @@ export function Controller({ config, setConfig }: {
       toaster.toast({ title: t("controller.paddlesError"), body: String(error) });
     }));
   const emulated = config.controllerTypes?.length > 0;
+  const setDesktopMouse = (enabled: boolean) => saveDesktopMouse(config, setConfig, enabled, (error) => {
+    toaster.toast({ title: t("controller.desktopMouseError"), body: String(error) });
+  });
   const calibratedAt = config.calibratedAt ? new Date(config.calibratedAt) : null;
   const calibratedDate = calibratedAt && Number.isFinite(calibratedAt.getTime())
     ? new Intl.DateTimeFormat(getCurrentLocale(), { dateStyle: "medium" }).format(calibratedAt)
@@ -98,6 +102,9 @@ export function Controller({ config, setConfig }: {
         <SelectEdit label={t("controller.paddleLeft")} value={config.paddles.left} options={paddleButtons()} disabled={paddlesSaving} onChange={(button) => setPaddle("left", button)} />
         <SelectEdit bottomSeparator="none" label={t("controller.paddleRight")} value={config.paddles.right} options={paddleButtons()} disabled={paddlesSaving} onChange={(button) => setPaddle("right", button)} />
       </PanelSection> : null}
+      <PanelSection title={t("settings.desktopMode")}>
+        <ToggleRow bottomSeparator="none" label={t("controller.desktopMouse")} description={t("controller.desktopMouseDescription")} value={!!config.desktopMouseEnabled} disabled={config.desktopMouseEnabled === null} onChange={setDesktopMouse} />
+      </PanelSection>
     </>
   );
 }

@@ -35,6 +35,17 @@ def set_controller_type(value):
     return str(call("set_controller_type", value=value).get("value") or controller_type())
 
 
+def desktop_mouse_enabled():
+    try:
+        return bool(call("get_desktop_mouse_enabled")["enabled"])
+    except Exception:
+        return None
+
+
+def set_desktop_mouse_enabled(enabled):
+    return bool(call("set_desktop_mouse_enabled", enabled=enabled)["enabled"])
+
+
 def inputplumber_targets(env):
     if any(DEVICE_TREE.glob("soc@0/*/*/gamepad/native-gamepad")):
         return []

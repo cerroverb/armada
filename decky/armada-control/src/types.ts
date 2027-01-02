@@ -244,6 +244,7 @@ export interface ControllerConfig {
   paddles: { supported: boolean; left: string; right: string };
   controllerType: string;
   controllerTypes: DropdownChoice[];
+  desktopMouseEnabled: boolean | null;
   calibratedAt: string | null;
   hasCalibration: boolean;
 }
