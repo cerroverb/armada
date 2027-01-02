@@ -15,6 +15,7 @@ ARG GAMESCOPE_SESSION_STEAM_REF
 ARG KWIN_REF
 ARG POWERDEVIL_REF
 ARG PLASMA_KEYBOARD_REF
+ARG PLASMA_MOBILE_REF
 ARG PROTONTRICKS_REF
 ARG KERNEL_REF
 ARG INPUTPLUMBER_REF
@@ -39,6 +40,7 @@ ARG ARMADA_LOGOS_REF
 ARG OPENABL_UPDATER_REF
 ARG ARMADA_RGB_REF
 ARG ARMADA_SSC_REF
+ARG ARMADA_GAMEPAD_MOTION_REF
 ARG DTBLOADER_REF
 ARG UMTP_RESPONDER_REF
 ARG WHEEKBOARD_REF
@@ -64,6 +66,8 @@ FROM ${KWIN_REF} AS kwin
 FROM ${POWERDEVIL_REF} AS powerdevil
 
 FROM ${PLASMA_KEYBOARD_REF} AS plasma-keyboard
+
+FROM ${PLASMA_MOBILE_REF} AS plasma-mobile
 
 FROM ${PROTONTRICKS_REF} AS protontricks
 
@@ -113,6 +117,8 @@ FROM ${ARMADA_RGB_REF} AS armada-rgb
 
 FROM ${ARMADA_SSC_REF} AS armada-ssc
 
+FROM ${ARMADA_GAMEPAD_MOTION_REF} AS armada-gamepad-motion
+
 FROM ${DTBLOADER_REF} AS dtbloader
 
 FROM ${UMTP_RESPONDER_REF} AS umtp-responder
@@ -159,6 +165,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=kwin,source=/rpms,target=/packages/kwin \
     --mount=type=bind,from=powerdevil,source=/rpms,target=/packages/powerdevil \
     --mount=type=bind,from=plasma-keyboard,source=/rpms,target=/packages/plasma-keyboard \
+    --mount=type=bind,from=plasma-mobile,source=/rpms,target=/packages/plasma-mobile \
     --mount=type=bind,from=protontricks,source=/rpms,target=/packages/protontricks \
     --mount=type=bind,from=kernel,source=/kernel,target=/packages/kernel \
     --mount=type=bind,from=inputplumber,source=/rpms,target=/packages/inputplumber \
@@ -181,6 +188,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=armada-logos,source=/rpms,target=/packages/armada-logos \
     --mount=type=bind,from=armada-rgb,source=/rpms,target=/packages/armada-rgb \
     --mount=type=bind,from=armada-ssc,source=/rpms,target=/packages/armada-ssc \
+    --mount=type=bind,from=armada-gamepad-motion,source=/rpms,target=/packages/armada-gamepad-motion \
     --mount=type=bind,from=openabl-updater,source=/rpms,target=/packages/openabl-updater \
     --mount=type=bind,from=dtbloader,source=/rpms,target=/packages/dtbloader \
     --mount=type=bind,from=umtp-responder,source=/rpms,target=/packages/umtp-responder \

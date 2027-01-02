@@ -41,6 +41,8 @@ export const setSshEnabled = (enabled: boolean) => call<[boolean], boolean>("set
 export const setGyroEnabled = (enabled: boolean) => call<[boolean], boolean>("set_gyro_enabled", enabled);
 export const setGyroOrientation = (orientation: GyroOrientation) =>
   call<[GyroOrientation], GyroOrientation>("set_gyro_orientation", orientation);
+export const setPaddles = ({ left, right }: ControllerConfig["paddles"]) =>
+  call<[string, string], ControllerConfig["paddles"]>("set_paddles", left, right);
 export const setMtpEnabled = (enabled: boolean) => call<[boolean], boolean>("set_mtp_enabled", enabled);
 export const getPanelCalibration = () => call<[], PanelCalibration>("get_panel_calibration");
 export const getPanelRate = () => call<[], PanelRate>("get_panel_rate");
@@ -60,6 +62,7 @@ export const setSleepLogsEnabled = (enabled: boolean) => call<[boolean], boolean
 export const reapplyPerf = () => call<[], { pids?: number }>("reapply_perf");
 export const restartGameMode = () => call<[], boolean>("restart_game_mode");
 export const setControllerType = (value: string) => call<[string], string>("set_controller_type", value);
+export const setDesktopMouseEnabled = (enabled: boolean) => call<[boolean], boolean>("set_desktop_mouse_enabled", enabled);
 export interface ChargingLedState {
   enabled: boolean | null;
   brightness?: number;

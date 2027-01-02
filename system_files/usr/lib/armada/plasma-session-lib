@@ -78,6 +78,18 @@ armada_plasma_theme_defaults() {
     awk '/^\[/ { keep = /^\[(Color|WM)/ } keep' "${file}" >>"${dir}/kdeglobals"
 }
 
+# Only startplasma replaces the colors saved by the light theme of older releases.
+armada_plasma_drop_light_default() {
+    local config="$1/kdeglobals" defaults="$1/kdedefaults"
+
+    grep -Eqsx 'org\.fedoraproject\.fedora\.(desktop|mobile)' "${defaults}/package" || return 0
+    grep -qsx 'ColorScheme=BreezeLight' "${defaults}/kdeglobals" || return 0
+    ! grep -Eqs '^(ColorScheme|AccentColor|LookAndFeelPackage)(\[|=)' "${config}" || return 0
+    sed -i --follow-symlinks \
+        '/^\(in\)\?active\(Background\|Foreground\|Blend\)=/d; /^\[/h; x; /^\[Color/{x; d}; x' "${config}" &&
+        rm "${defaults}/package"
+}
+
 armada_plasma_nested_pids() {
     local id=$1 environ pid
 
