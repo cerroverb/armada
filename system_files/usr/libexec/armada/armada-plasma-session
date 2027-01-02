@@ -165,6 +165,7 @@ kwin_cache="$cache_home/armada/plasma/$surface"
 install -d -m 0700 "$kwin_home" "$kwin_cache"
 theme=$("${ARMADA_KREADCONFIG:-/usr/bin/kreadconfig6}" --file kdeglobals --group KDE --key LookAndFeelPackage) || true
 armada_plasma_theme_defaults "$theme" "$kwin_home/theme" || true
+armada_plasma_drop_light_default "$config_home" || true
 export XDG_CONFIG_DIRS="$kwin_home/theme:$XDG_CONFIG_DIRS"
 # KWin and the keyboard it starts must read the shared settings.
 for file in kwinrc kwinrulesrc kdeglobals kxkbrc kcminputrc kglobalshortcutsrc plasmakeyboardrc; do
